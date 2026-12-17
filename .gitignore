@@ -1,0 +1,11 @@
+# gerados por tools/render.py
+build/
+.env
+# segredos e chaves
+config/secrets.yml
+certs/
+# baixados (papel Ansible e arquivos do Perun)
+vendor/
+# cache do Python
+__pycache__/
+*.pyc

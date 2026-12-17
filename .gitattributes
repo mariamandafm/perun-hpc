@@ -1,0 +1,6 @@
+# Scripts rodam dentro de contêineres Linux: nunca converter para CRLF no Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.ldif text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

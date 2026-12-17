@@ -1,0 +1,104 @@
+# Valores deste ambiente. Sobrescrevem os padrões do papel Ansible oficial
+# (vendor/ansible-role-perun-docker-server/defaults/main.yml). Senhas ficam em config/secrets.yml.
+#
+# Domínio: cafeexpresso.rnp.br, o mesmo do SATOSA (dev2.). Cada nome abaixo precisa existir no DNS
+# e estar no certificado do nginx do proxy-hpc, que recebe a 443 e repassa ao perun-apache.
+
+# Versões das imagens: as mesmas que o perun-ansible oficial fixa em group_vars/all/vars.yml.
+# Ao atualizar, mude as cinco juntas (o postgres.sql é baixado da mesma versão do RPC).
+perun_rpc_git_version: v59.0.0
+perun_rpc_container_version: v59.0.0
+perun_ldapc_container_version: v59.0.0
+perun_engine_container_version: p_v59.0.0_s_v18.0.1
+perun_apache_container_version: gui_v59.0.0_wui_v6.5.0_ngui_v20.17.0
+
+perun_instance_hostname: perun.cafeexpresso.rnp.br
+inventory_hostname: perun.cafeexpresso.rnp.br
+perun_rpc_instance_name: PORTALHPC
+perun_rpc_instance_id: PHPC
+perun_email: gidlab@rnp.br
+perun_root_email_address: gidlab@rnp.br
+
+# ---------------------------------------------------------------- nomes (um por interface)
+# GUI antiga: registrar (formulários de inscrição) e Consolidator antigo
+perun_rpc_hostname: signup.cafeexpresso.rnp.br
+# API (RPC), usada pelas GUIs novas, pelo SATOSA, pelo adaptador Perun -> Waldur e pelo engine
+perun_api_enabled: yes
+perun_api_hostname: perun-api.cafeexpresso.rnp.br
+perun_apache_csrf_protection_enabled: yes
+
+# ---------------------------------------------------------------- módulos
+# GUIs antigas desligadas (redirecionam para as novas); o registrar antigo continua ativo
+perun_apache_old_profile_disabled: yes
+perun_apache_old_admin_gui_disabled: yes
+perun_apache_old_pwdreset_disabled: yes
+
+# Admin GUI nova: VO, grupos por projeto, formulários
+perun_ngui_admin_enabled: yes
+perun_ngui_admin_hostname: perun.cafeexpresso.rnp.br
+perun_ngui_admin_auto_oauth_redirect: false
+perun_ngui_admin_auto_service_access_redirect: true
+perun_ngui_admin_api_url: https://{{ perun_api_hostname }}/ba/rpc/
+
+# User profile novo
+perun_ngui_profile_enabled: yes
+perun_ngui_profile_hostname: profile.cafeexpresso.rnp.br
+perun_ngui_profile_auto_oauth_redirect: false
+perun_ngui_profile_auto_service_access_redirect: true
+perun_ngui_profile_api_url: https://{{ perun_api_hostname }}/ba/rpc/
+
+# Consolidator: unir identidades de mais de um IdP na mesma pessoa (decisão de 16/12/2026)
+perun_ngui_consolidator_enabled: yes
+perun_ngui_consolidator_hostname: consolidator.cafeexpresso.rnp.br
+# O papel monta "<authority>/OIDC/userinfo", mas o emissor do SATOSA já termina em /OIDC
+perun_ngui_consolidator_user_info_endpoint_url: "{{ perun_ngui_oauth_authority }}/userinfo"
+
+# Desligados: não há senha local, publicações nem vinculação de contas externas
+perun_ngui_pwdreset_enabled: no
+perun_ngui_publications_enabled: no
+perun_ngui_linker_enabled: no
+perun_remote_logging_enabled: no
+
+# Sem LDAP: o SATOSA busca os atributos na API do Perun (attribute_store com look_up_strategy: api),
+# então não há LDAPc nem contêiner de LDAP.
+perun_ldapc_enabled: no
+
+# Engine: provisiona o cluster por SSH. Só na Fase 3 do plano
+perun_engine_enabled: no
+perun_dispatcher_enabled: no
+
+# ---------------------------------------------------------------- banco
+perun_postgresql_jdbc_url: jdbc:postgresql://perun-db:5432/perun?sslmode=disable
+# o pool padrão (150) é para produção; 10 basta para o protótipo e economiza memória
+perun_postgresql_db_maximumPoolSize: 10
+
+# ---------------------------------------------------------------- login federado pelo SATOSA (Shibboleth SP)
+# entityID do frontend SAML do proxy-hpc ("<base_url>/Saml2IDP/proxy.xml")
+perun_apache_shibboleth_sp_idp_entity_id: https://dev2.cafeexpresso.rnp.br/Saml2IDP/proxy.xml
+perun_apache_shibboleth_sp_metadata_providers: |2
+          <MetadataProvider type="XML" validate="true" path="/etc/perun/apache/shibboleth/satosa-idp-metadata.xml"/>
+
+# Rede do Docker que pode usar os endpoints /ba/ (basic auth). Ajuste se mudar a sub-rede do compose.
+perun_apache_basicAuth_host_ip_ranges: ['172.31.0.0/24']
+
+# Emissor OIDC aceito pelo RPC: o frontend OIDC do SATOSA. O extsource_name é o mesmo entityID do
+# proxy, para que login por SAML (Shibboleth) e por OIDC caiam na mesma identidade.
+perun_rpc_oidc_issuers:
+  - iss: https://dev2.cafeexpresso.rnp.br/OIDC
+    extsource_name: https://dev2.cafeexpresso.rnp.br/Saml2IDP/proxy.xml
+    extsource_type: cz.metacentrum.perun.core.impl.ExtSourceIdp
+
+# ---------------------------------------------------------------- docker compose
+# Limites de memória por contêiner e portas no host. A JVM do RPC dimensiona o heap
+# pelo limite do contêiner; abaixo de ~1 GB o RPC tende a não subir.
+compose:
+  mem_rpc: 1280m
+  mem_engine: 384m
+  mem_apache: 256m
+  mem_db: 256m
+  apache_https_bind: 127.0.0.1:8443
+  apache_http_bind: 127.0.0.1:8081
+
+# Logs: o papel oficial envia ao journald do host. Aqui vão para a saída padrão ("docker compose logs").
+# Mude para false se montar /dev/log e o socket do journald nos contêineres.
+perun_log_to_stdout: true

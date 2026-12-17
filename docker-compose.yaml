@@ -1,0 +1,97 @@
+# Perun para o Portal HPC, sem Ansible. Antes do primeiro "up", rode: python tools/render.py
+# Os limites de memória vêm do .env (ver README); a JVM ajusta o heap ao limite do contêiner.
+name: perun-hpc
+
+x-perun-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  perun-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_SUPERUSER_PASSWORD:?defina POSTGRES_SUPERUSER_PASSWORD no .env}"
+      PERUN_DB_PASSWORD: "${PERUN_DB_PASSWORD}"
+    volumes:
+      - perun_db:/var/lib/postgresql
+      - ./docker/db/01-perun.sh:/docker-entrypoint-initdb.d/01-perun.sh:ro
+      - ./build/db:/perun-sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d perun"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: "${MEM_DB:-256m}"
+    restart: unless-stopped
+    logging: *logging
+
+  perun-rpc:
+    image: "${PERUN_REGISTRY}/perun_rpc:${PERUN_RPC_VERSION}"
+    hostname: perun-rpc
+    volumes:
+      - ./build/etc/rpc:/etc/perun:ro
+      - perunrpc_home:/home/perun
+      - perun_logs:/var/log/perun
+    depends_on:
+      perun-db: { condition: service_healthy }
+    mem_limit: "${MEM_RPC:-1280m}"
+    restart: unless-stopped
+    logging: *logging
+
+  perun-apache:
+    image: "${PERUN_REGISTRY}/perun_apache:${PERUN_APACHE_VERSION}"
+    hostname: perun-apache
+    volumes:
+      - ./build/apache:/etc/perun/apache:ro
+      - ./certs:/etc/perun/ssl:ro
+      - apache_logs:/var/log/apache2
+      - ./docker/apache/log.conf:/etc/apache2/conf-enabled/log.conf:ro
+    tmpfs:
+      - /tmp
+    # Na VM do SATOSA a 443 já é do nginx do proxy-hpc: o Apache fica em portas locais
+    # e o nginx encaminha pelos nomes do Perun (ver README, seção "Atrás do nginx do proxy").
+    ports:
+      - "${APACHE_HTTPS_BIND:-127.0.0.1:8443}:443"
+      - "${APACHE_HTTP_BIND:-127.0.0.1:8080}:80"
+    # hpc-edge: rede compartilhada com o proxy-hpc. O nginx de lá chega aqui como https://perun-apache.
+    # O alias faz o nome da API resolver direto para este contêiner dentro da rede, então o SATOSA usa a
+    # URL pública sem sair da VM. Crie a rede uma vez com: docker network create hpc-edge
+    networks:
+      default: {}
+      hpc-edge:
+        aliases: ["${PERUN_API_HOSTNAME:?rode tools/render.py}"]
+    depends_on:
+      - perun-rpc
+    mem_limit: "${MEM_APACHE:-256m}"
+    restart: unless-stopped
+    logging: *logging
+
+  # Fase 3 do plano: provisionamento no cluster. Sobe só com --profile engine.
+  perun-engine:
+    profiles: ["engine"]
+    image: "${PERUN_REGISTRY}/perun_engine:${PERUN_ENGINE_VERSION}"
+    hostname: perun-engine
+    volumes:
+      - ./build/etc/engine:/etc/perun:ro
+      - peruneng_home:/home/perun
+    depends_on:
+      - perun-rpc
+    mem_limit: "${MEM_ENGINE:-384m}"
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  default:
+    ipam:
+      config:
+        # mesma faixa de config/vars.yml (perun_apache_basicAuth_host_ip_ranges)
+        - subnet: 172.31.0.0/24
+  hpc-edge:
+    external: true
+
+volumes:
+  perun_db:
+  perunrpc_home:
+  peruneng_home:
+  perun_logs:
+  apache_logs:
