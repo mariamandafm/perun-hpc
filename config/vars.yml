@@ -83,6 +83,24 @@ perun_apache_shibboleth_sp_metadata_providers: |2
 # Sem eppn de reserva: sem CUID o login falha, em vez de criar uma identidade paralela.
 perun_apache_shibboleth_sp_remote_user: "voPersonID"
 
+# O SATOSA é um proxy: o Perun usa o sourceIdPEntityID (IdP da instituição) como ExtSource, e não o
+# entityID do proxy. Sem isso a identidade do registrar (proxy + CUID) não casa com a que o plugin
+# accounts cria (IdP de origem + CUID), e o Perun ganha um usuário duplicado.
+perun_rpc_proxy_idps: "https://dev2.cafeexpresso.rnp.br/Saml2IDP/proxy.xml"
+
+# Conta de serviço do SATOSA na API (/ba/): os plugins accounts e attribute_store criam ExtSources,
+# membros e atributos. Como contas internas do Perun, fica em perun.admins (PERUNADMIN).
+perun_apache_basicAuth_additional:
+  satosa: "{{ perun_apache_basicAuth_user_satosa_password }}"
+perun_rpc_additional_admins: [satosa]
+
+# Dados iniciais criados por tools/perun_setup.py (VOs e atributos usados pelo fluxo de registro do SATOSA).
+# O id da VO de registro vai no PERUN_VO_ID do proxy-hpc. O formulário do registrar se faz na Admin GUI.
+perun_setup:
+  registry_vo: {short_name: registry, name: Account Registry}
+  service_vos:
+    - {short_name: teste, name: Teste}
+
 # Rede do Docker que pode usar os endpoints /ba/ (basic auth). Ajuste se mudar a sub-rede do compose.
 perun_apache_basicAuth_host_ip_ranges: ['172.31.0.0/24']
 

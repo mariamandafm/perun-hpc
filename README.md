@@ -82,17 +82,27 @@ Rode tudo na VM onde o Perun vai ficar, dentro desta pasta.
    Na primeira subida, o `perun-db` cria as tabelas a partir de `build/db/postgres.sql`. Isso só
    acontece com o volume vazio.
 
-7. **Primeiro acesso:** abra `https://perun.<domínio>` e entre com o usuário `perun` e a senha
-   `perun_apache_basicAuth_user_perun_password` (login por basic auth, como no exemplo oficial). Crie a VO
-   da plataforma, os grupos e os formulários do registrar.
+7. **Dados iniciais:** com os contêineres de pé, crie os atributos e as VOs que o fluxo de registro do
+   SATOSA usa (`perun_setup` em `config/vars.yml`). Só cria o que falta, então pode rodar de novo:
 
-8. **Ligue o Perun ao SATOSA** (no proxy-hpc, que não é alterado por este diretório):
-   - copie `https://signup.<domínio>/Shibboleth.sso/Metadata` para
+   ```sh
+   python3 tools/perun_setup.py        # mostra o PERUN_VO_ID da VO "registry" para o proxy-hpc
+   ```
+
+8. **Primeiro acesso:** abra `https://perun.<domínio>` e entre com o usuário `perun` e a senha
+   `perun_apache_basicAuth_user_perun_password` (login por basic auth). Monte o formulário do registrar
+   de cada VO de serviço (hoje `teste`) e defina se a aprovação é automática.
+
+9. **Ligue o Perun ao SATOSA.** O fluxo de registro (plugins `accounts`, `attribute_store`, `access_per_vo`
+   e companhia) vem do `config-hpc-satosa` e é levado para o proxy-hpc, que não é alterado daqui:
+   - copie `https://signup.<domínio>/Shibboleth.sso/Metadata` (pela 443 pública) para
      `proxy-hpc/deploy/satosa/metadata/perun-sp-metadata.xml`;
-   - configure o `attribute_store` do SATOSA (`satosa-micro_services`) com `look_up_strategy: api`,
-     `api_url` apontando para `https://perun-api.<domínio>/ba/rpc/`, um usuário de basic auth do Perun
-     (de preferência só de leitura, não o `perun`) e `ext_source_name` igual ao entityID SAML do proxy;
-     ele roda depois do `cuid.yaml`, porque procura a pessoa pelo CUID.
+   - no proxy-hpc: `PERUN_API_URL=https://perun-api.<domínio>/ba/rpc/json/` (com o `json/`),
+     `PERUN_API_USER=satosa`, `PERUN_API_PASSWORD` = `perun_apache_basicAuth_user_satosa_password` e
+     `PERUN_VO_ID` do passo 7;
+   - o `ext_source_name` do `attribute_store` e o `sourceIdPEntityID` são o entityID do **IdP da
+     instituição**, não o do proxy: o Perun troca um pelo outro porque o SATOSA está em
+     `perun_rpc_proxy_idps`.
 
 ## Atrás do nginx do proxy-hpc
 
