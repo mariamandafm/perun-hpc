@@ -194,8 +194,12 @@ def main():
     v = build_vars(env)
     enabled = lambda name: to_bool(v.get(name, False))
 
+    # Apaga só os arquivos de build/ e mantém as pastas: os contêineres montam essas pastas (bind mount), e
+    # uma pasta apagada e recriada deixaria o contêiner em execução vendo a antiga, vazia.
     if BUILD.exists():
-        shutil.rmtree(BUILD)
+        for p in BUILD.rglob('*'):
+            if p.is_file() or p.is_symlink():
+                p.unlink()
 
     # --- perun_rpc  (tasks/perun_rpc.yml)
     rpc = BUILD / 'etc' / 'rpc'
