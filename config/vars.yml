@@ -78,6 +78,13 @@ perun_apache_shibboleth_sp_idp_entity_id: https://dev2.cafeexpresso.rnp.br/Saml2
 perun_apache_shibboleth_sp_metadata_providers: |2
           <MetadataProvider type="XML" validate="true" path="/etc/perun/apache/shibboleth/satosa-idp-metadata.xml"/>
 
+# Identidade no Perun = CUID, o mesmo "sub" que o portal-hpc e as GUIs OIDC recebem. O SATOSA manda o CUID
+# no SAML como voPersonID, com o OID do voPerson 2.0 (pysaml2); o attribute-map do papel só tem o da 1.0.
+# Sem eppn de reserva: sem CUID o login falha, em vez de criar uma identidade paralela.
+perun_apache_shibboleth_sp_attribute_map_additions: |2
+      <Attribute name="urn:oid:1.3.6.1.4.1.25178.4.1.6" id="voPersonID"/>
+perun_apache_shibboleth_sp_remote_user: "voPersonID"
+
 # Rede do Docker que pode usar os endpoints /ba/ (basic auth). Ajuste se mudar a sub-rede do compose.
 perun_apache_basicAuth_host_ip_ranges: ['172.31.0.0/24']
 
