@@ -101,8 +101,9 @@ perun_rpc_additional_admins: [satosa]
 # O id da VO de registro vai no PERUN_VO_ID do proxy-hpc. O formulário do registrar se faz na Admin GUI.
 perun_setup:
   registry_vo: {short_name: registry, name: Account Registry}
+  # auto_approve: aprova sozinho as inscrições pelo registrar (sem isso, um gestor aprova na Admin GUI).
   service_vos:
-    - {short_name: teste, name: Teste}
+    - {short_name: teste, name: Teste, auto_approve: yes}
 
 # Rede do Docker que pode usar os endpoints /ba/ (basic auth). Ajuste se mudar a sub-rede do compose.
 perun_apache_basicAuth_host_ip_ranges: ['172.31.0.0/24']

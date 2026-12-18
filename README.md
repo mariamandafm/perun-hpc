@@ -82,16 +82,26 @@ Rode tudo na VM onde o Perun vai ficar, dentro desta pasta.
    Na primeira subida, o `perun-db` cria as tabelas a partir de `build/db/postgres.sql`. Isso só
    acontece com o volume vazio.
 
+   **Depois de mudar a configuração** (`config/`) e rodar o `render.py` de novo, reinicie todos os
+   serviços, porque eles só leem os arquivos de `build/` ao iniciar:
+
+   ```sh
+   python3 tools/render.py
+   docker compose up -d --force-recreate
+   ```
+
 7. **Dados iniciais:** com os contêineres de pé, crie os atributos e as VOs que o fluxo de registro do
-   SATOSA usa (`perun_setup` em `config/vars.yml`). Só cria o que falta, então pode rodar de novo:
+   SATOSA usa (`perun_setup` em `config/vars.yml`). Também monta o formulário do registrar de cada VO de
+   serviço que ainda não tem itens (nome e e-mail vindos do login, botão de envio) e liga a aprovação
+   automática onde `auto_approve: yes`. Só cria o que falta, então pode rodar de novo:
 
    ```sh
    python3 tools/perun_setup.py        # mostra o PERUN_VO_ID da VO "registry" para o proxy-hpc
    ```
 
 8. **Primeiro acesso:** abra `https://perun.<domínio>` e entre com o usuário `perun` e a senha
-   `perun_apache_basicAuth_user_perun_password` (login por basic auth). Monte o formulário do registrar
-   de cada VO de serviço (hoje `teste`) e defina se a aprovação é automática.
+   `perun_apache_basicAuth_user_perun_password` (login por basic auth). Para mudar um formulário criado
+   pelo `perun_setup.py`, edite-o aqui: o script não mexe em formulário que já tem itens.
 
 9. **Ligue o Perun ao SATOSA.** O fluxo de registro (plugins `accounts`, `attribute_store`, `access_per_vo`
    e companhia) vem do `config-hpc-satosa` e é levado para o proxy-hpc, que não é alterado daqui:

@@ -7,7 +7,9 @@ Pode rodar quantas vezes quiser: só cria o que falta. Usa a API em /ba/ com o u
     python3 tools/perun_setup.py                       # Apache publicado em 127.0.0.1:8443 (padrão)
     python3 tools/perun_setup.py --connect 10.0.0.5:8443
 
-O formulário de inscrição das VOs de serviço não é criado aqui: monte-o na Admin GUI.
+Nas VOs de serviço (service_vos), se o formulário de inscrição estiver vazio, cria um formulário mínimo:
+apresentação, nome e e-mail (preenchidos com o que vem do login pelo SATOSA) e o botão de envio. Formulário
+que já tem itens não é alterado. auto_approve: yes liga a aprovação automática das inscrições.
 """
 import argparse
 import base64
@@ -125,6 +127,44 @@ def ensure_vo(api, short_name, name):
     return vo
 
 
+def text(label, help_=''):
+    # O registrar mostra o texto do idioma "en" quando não há tradução para o idioma do navegador.
+    return {'en': {'locale': 'en', 'label': label, 'help': help_, 'errorMessage': '', 'options': None}}
+
+
+def form_items(vo_name):
+    """Formulário mínimo para quem chega pelo SATOSA: nome e e-mail vêm do login (atributos SAML do proxy)."""
+    common = {'id': 0, 'required': False, 'applicationTypes': ['INITIAL', 'EXTENSION'],
+              'hidden': 'NEVER', 'disabled': 'NEVER', 'updatable': False}
+    return [
+        dict(common, shortname='intro', type='HTML_COMMENT',
+             i18n=text(f'<p>Solicitação de acesso à VO <b>{vo_name}</b>. Confira seus dados e envie.</p>')),
+        dict(common, shortname='displayName', type='TEXTFIELD', required=True, disabled='IF_PREFILLED',
+             federationAttribute='displayName',
+             perunDestinationAttribute='urn:perun:user:attribute-def:core:displayName',
+             i18n=text('Nome', 'Vem do seu login institucional.')),
+        dict(common, shortname='mail', type='VALIDATED_EMAIL', required=True, federationAttribute='mail',
+             perunDestinationAttribute='urn:perun:user:attribute-def:def:preferredMail',
+             i18n=text('E-mail', 'Se você mudar o endereço, ele precisará ser confirmado.')),
+        dict(common, shortname='submit', type='SUBMIT_BUTTON', i18n=text('Enviar solicitação')),
+    ]
+
+
+def ensure_form(api, vo, vo_name, auto_approve):
+    form = api('registrarManager/getApplicationForm', vo=vo['id'])
+    if api('registrarManager/getFormItems', vo=vo['id']):
+        print(f'             formulário já tem itens; não alterado')
+    else:
+        for item in form_items(vo_name):
+            api('registrarManager/addFormItem', vo=vo['id'], item=item)
+        print(f'             formulário criado (nome, e-mail, envio)')
+    if bool(form.get('automaticApproval')) != auto_approve:
+        form['automaticApproval'] = auto_approve
+        form['automaticApprovalExtension'] = auto_approve
+        api('registrarManager/updateForm', form=form)
+    print(f'             aprovação automática: {"sim" if auto_approve else "não"}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--connect', default='127.0.0.1:8443', help='endereço:porta do Apache do Perun')
@@ -148,7 +188,8 @@ def main():
     registry = setup.get('registry_vo')
     registry_vo = ensure_vo(api, registry['short_name'], registry['name']) if registry else None
     for vo in setup.get('service_vos') or []:
-        ensure_vo(api, vo['short_name'], vo['name'])
+        created = ensure_vo(api, vo['short_name'], vo['name'])
+        ensure_form(api, created, vo['name'], bool(vo.get('auto_approve', False)))
 
     if registry_vo:
         print(f'\nNo proxy-hpc: PERUN_VO_ID={registry_vo["id"]}')
