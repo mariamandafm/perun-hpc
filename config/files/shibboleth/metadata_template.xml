@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelo do metadado do SP do Perun (handler /Shibboleth.sso/Metadata em shibboleth2.xml).
+     O Shibboleth completa entityID, endpoints e certificado; aqui ficam só organização e contato. -->
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata">
+  <md:Organization>
+    <md:OrganizationName xml:lang="pt-br">GIdLab / RNP</md:OrganizationName>
+    <md:OrganizationDisplayName xml:lang="pt-br">Perun - Portal HPC</md:OrganizationDisplayName>
+    <md:OrganizationURL xml:lang="pt-br">https://www.rnp.br</md:OrganizationURL>
+  </md:Organization>
+  <md:ContactPerson contactType="technical">
+    <md:GivenName>GIdLab</md:GivenName>
+    <md:EmailAddress>mailto:gidlab@rnp.br</md:EmailAddress>
+  </md:ContactPerson>
+</md:EntityDescriptor>
