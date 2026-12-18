@@ -54,7 +54,8 @@ Rode tudo na VM onde o Perun vai ficar, dentro desta pasta.
    (`openssl rand -hex 24`).
 
 3. **Nomes:** em `config/vars.yml`, os nomes usam `cafeexpresso.rnp.br`; troque se o domínio mudar. Cada nome
-   (`signup.`, `perun-api.`, `perun.`, `profile.`, `consolidator.`) precisa resolver para a VM.
+   (`signup.`, `perun-api.`, `perun.`) precisa resolver para a VM. Profile (`profile.`) e Consolidator
+   (`consolidator.`) estão desligados até esses nomes existirem; para ligar, veja os comentários no `vars.yml`.
 
 4. **Metadado do SATOSA:** salve o metadado do frontend SAML do proxy-hpc
    (`https://<proxy>/Saml2IDP/proxy.xml`) em `config/files/shibboleth/satosa-idp-metadata.xml` e confira
@@ -117,7 +118,7 @@ Rode tudo na VM onde o Perun vai ficar, dentro desta pasta.
 ## Atrás do nginx do proxy-hpc
 
 O Perun roda na mesma VM do SATOSA, e a 443 é do nginx do proxy-hpc. O nginx separa os serviços pelo
-nome (`server_name`): `dev2.cafeexpresso.rnp.br` vai para o SATOSA, e os cinco nomes do Perun vão para o
+nome (`server_name`): `dev2.cafeexpresso.rnp.br` vai para o SATOSA, e os nomes do Perun vão para o
 `perun-apache`, que escolhe a aplicação pelo mesmo nome (SNI e `Host`). Os dois composes se encontram na
 rede externa `hpc-edge`; o SATOSA também a usa para chamar a API do Perun sem sair da VM.
 
@@ -169,8 +170,7 @@ rede externa `hpc-edge`; o SATOSA também a usa para chamar a API do Perun sem s
    # Perun: o Apache escolhe a aplicação pelo nome
    server {
        listen 443 ssl;
-       server_name perun.cafeexpresso.rnp.br profile.cafeexpresso.rnp.br
-                   consolidator.cafeexpresso.rnp.br signup.cafeexpresso.rnp.br
+       server_name perun.cafeexpresso.rnp.br signup.cafeexpresso.rnp.br
                    perun-api.cafeexpresso.rnp.br;
        ssl_certificate     /etc/nginx/ssl/server.crt;
        ssl_certificate_key /etc/nginx/ssl/server.key;

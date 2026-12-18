@@ -40,15 +40,17 @@ perun_ngui_admin_auto_oauth_redirect: false
 perun_ngui_admin_auto_service_access_redirect: true
 perun_ngui_admin_api_url: https://{{ perun_api_hostname }}/ba/rpc/
 
-# User profile novo
-perun_ngui_profile_enabled: yes
+# User profile novo. Desligado por enquanto: só perun., signup. e perun-api. foram pedidos (18/12/2026).
+# Para ligar: peça o nome profile., troque para yes, rode render.py e inclua o nome no nginx do proxy-hpc.
+perun_ngui_profile_enabled: no
 perun_ngui_profile_hostname: profile.cafeexpresso.rnp.br
 perun_ngui_profile_auto_oauth_redirect: false
 perun_ngui_profile_auto_service_access_redirect: true
 perun_ngui_profile_api_url: https://{{ perun_api_hostname }}/ba/rpc/
 
-# Consolidator: unir identidades de mais de um IdP na mesma pessoa (decisão de 16/12/2026)
-perun_ngui_consolidator_enabled: yes
+# Consolidator: unir identidades de mais de um IdP na mesma pessoa (decisão de 16/12/2026). Desligado até
+# existir o nome consolidator. (mesmo procedimento do profile acima).
+perun_ngui_consolidator_enabled: no
 perun_ngui_consolidator_hostname: consolidator.cafeexpresso.rnp.br
 # O papel monta "<authority>/OIDC/userinfo", mas o emissor do SATOSA já termina em /OIDC
 perun_ngui_consolidator_user_info_endpoint_url: "{{ perun_ngui_oauth_authority }}/userinfo"
