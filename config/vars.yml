@@ -75,6 +75,9 @@ perun_postgresql_db_maximumPoolSize: 10
 # ---------------------------------------------------------------- login federado pelo SATOSA (Shibboleth SP)
 # entityID do frontend SAML do proxy-hpc ("<base_url>/Saml2IDP/proxy.xml")
 perun_apache_shibboleth_sp_idp_entity_id: https://dev2.cafeexpresso.rnp.br/Saml2IDP/proxy.xml
+# Protege /fed/ (registrar e /fed/rpc/) com sessão Shibboleth. O padrão do papel é "no": sem isso o
+# registrar abre sem login e a API responde "extLogin or extSourceName is empty".
+perun_apache_fed_enabled: yes
 perun_apache_shibboleth_sp_metadata_providers: |2
           <MetadataProvider type="XML" validate="true" path="/etc/perun/apache/shibboleth/satosa-idp-metadata.xml"/>
 
